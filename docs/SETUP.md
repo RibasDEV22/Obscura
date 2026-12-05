@@ -1,37 +1,28 @@
-# Foundation v0.1 — setup and limitations
+# Foundation v0.2 — offline VM test
 
 ## Host requirements
-- Windows x64 with hardware virtualization available.
-- Windows Hypervisor Platform enabled using Windows Features.
-- .NET 10 SDK for compiling.
-- A trusted QEMU build that supports WHPX.
-- A Debian installation created by the user.
+- Windows x64 with hardware virtualization available and Windows Hypervisor Platform enabled.
+- .NET 10 SDK.
+- A trusted QEMU distribution with WHPX and SDL support, including required DLLs and firmware.
+- A user-created Debian guest disk obtained from official installation media.
 
-## Expected local paths
-
-Next to `Obscura.exe`:
+Next to Obscura.exe:
 
 ```text
 runtime/qemu-system-x86_64.exe
 guest/debian.qcow2
 ```
 
-This proof-of-concept does **not** install QEMU or Debian. QEMU often needs DLLs and data files alongside its executable; the loader must be packaged properly before release.
+Build: `dotnet build src/Obscura.Launcher/Obscura.Launcher.csproj -c Release`
 
-Build Debian using an official installer in a separate controlled setup procedure. Keep it patched. The launcher intentionally does not run privileged installers or download opaque binaries.
+This prototype performs a Windows hypervisor presence check, not a full validation of QEMU compatibility or binary integrity. It starts QEMU with networking disabled for local testing. The guest disk is persistent: back it up before testing. Shut down Debian from within the guest, then close the launcher.
 
-## Current prototype behavior
+No bundled browser, VPN, automatic installation, Tor routing, session disposal, or anonymity guarantees. Do not use for sensitive research. The absence of configured file shares is not proof of isolation.
 
-- Detects expected files and attempts to check WHPX availability.
-- Starts QEMU with 2 vCPU and 2 GiB RAM using user-mode networking.
-- Does not configure Tor Browser or force network traffic through Tor.
-- Does not use temporary overlays or wipe cookies/session data.
-- Does not implement graceful shutdown, snapshots, encrypted guest storage, or a network kill switch.
-- Does not disable sharing or clipboard integration beyond the absence of those options in the current QEMU command line.
-- Exiting the launcher leaves the VM running until it is shut down from Debian.
-
-**Do not treat this version as a privacy or anonymity tool.**
-
-## Next milestone
-
-Add a guest image creation procedure, robust QMP shutdown, runtime prerequisite detection, an ephemeral qcow2 overlay, and security tests. Use the Tor Browser distributed by the Tor Project, retaining its built-in protections and update mechanism.
+## Validation checklist
+- Build succeeds on a clean Windows runner.
+- Missing executable, disk and hypervisor produce clear diagnostics.
+- Invalid guest disk fails without crashing launcher.
+- Guest starts and shuts down normally on a Windows test machine.
+- Guest cannot access host files or network in offline test mode.
+- Test all claims before enabling networking or distributing binaries.
