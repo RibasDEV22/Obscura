@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using Obscura.Launcher.Runtime;
 
 namespace Obscura.Launcher;
@@ -6,46 +8,77 @@ namespace Obscura.Launcher;
 public partial class MainWindow : Window
 {
     private readonly VmRuntime _vm = new();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _wasRunning;
+
     public MainWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => CheckEnvironment();
-        Closed += (_, _) => _vm.Dispose();
+        Loaded += (_, _) => { CheckEnvironment(); _timer.Start(); };
+        _timer.Tick += (_, _) => RefreshState();
+        Closing += OnClosing;
+        Closed += (_, _) => { _timer.Stop(); _vm.Dispose(); };
     }
+
+    private void Log(string message)
+    {
+        if (LogText.Text.Length > 16000) LogText.Clear();
+        LogText.AppendText(message + Environment.NewLine);
+        LogText.ScrollToEnd();
+    }
+
     private void CheckEnvironment()
     {
         var check = _vm.Check();
-        StatusText.Text = check.Message;
+        StatusText.Text = _vm.IsRunning ? "Offline guest running." : check.Message;
         StartButton.IsEnabled = check.Ready && !_vm.IsRunning;
         StopButton.IsEnabled = _vm.IsRunning;
-        LogText.AppendText(check.Details + Environment.NewLine);
-        LogText.ScrollToEnd();
+        Log(check.Details);
     }
+
+    private void RefreshState()
+    {
+        bool running = _vm.IsRunning;
+        if (_wasRunning && !running)
+        {
+            StatusText.Text = "Guest exited. Review its state before restarting.";
+            Log("VM exited with code " + (_vm.ExitCode?.ToString() ?? "unknown"));
+            CheckEnvironment();
+        }
+        _wasRunning = running;
+    }
+
     private void Check_Click(object sender, RoutedEventArgs e) => CheckEnvironment();
+
     private void Start_Click(object sender, RoutedEventArgs e)
     {
+        if (MessageBox.Show(this, "Launch the existing Debian disk in offline test mode? Changes made inside the guest may persist on its disk.", "Start offline VM", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
         try
         {
             _vm.Start();
-            StatusText.Text = "Linux VM started. This prototype does not configure Tor automatically.";
-            LogText.AppendText("Started VM using the configured Debian image." + Environment.NewLine);
+            _wasRunning = true;
+            StatusText.Text = "Offline VM started. No browser privacy guarantees.";
+            Log("VM process started.");
+            StartButton.IsEnabled = false;
+            StopButton.IsEnabled = true;
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Cannot start VM: " + ex.Message;
-            LogText.AppendText(ex.Message + Environment.NewLine);
+            StatusText.Text = "VM could not be started.";
+            Log(ex.Message);
+            CheckEnvironment();
         }
-        CheckButtons();
     }
+
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
-        _vm.RequestStop();
-        StatusText.Text = "Stop requested. Verify the guest has shut down cleanly.";
-        CheckButtons();
+        MessageBox.Show(this, "Shut down Debian from inside its desktop or console. Wait until the QEMU window closes. Forced shutdown can damage the guest disk.", "Guest shutdown", MessageBoxButton.OK, MessageBoxImage.Information);
     }
-    private void CheckButtons()
+
+    private void OnClosing(object? sender, CancelEventArgs e)
     {
-        StartButton.IsEnabled = !_vm.IsRunning && _vm.Check().Ready;
-        StopButton.IsEnabled = _vm.IsRunning;
+        if (!_vm.IsRunning) return;
+        e.Cancel = true;
+        Stop_Click(this, new RoutedEventArgs());
     }
 }
