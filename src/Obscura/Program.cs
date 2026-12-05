@@ -32,6 +32,8 @@ internal static partial class Program
                 return report.CanLaunch ? 0 : 1;
             }
             if (!report.CanLaunch) { Notice(report.Render()); return 1; }
+            if (RuntimeMonitor.TorAlreadyRunning(settings.TorExe) is not false)
+            { Notice("Tor Browser já está aberto ou não foi possível verificar instâncias existentes."); return 1; }
             // Recheck both inputs immediately before spawning to narrow the replacement window.
             if (!IntegrityCore.HashMatches(settings.TorExe, settings.TorSha256)
                 || !IntegrityCore.HashMatches(settings.SandboxieStart, settings.SandboxieSha256))

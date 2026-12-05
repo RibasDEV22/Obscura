@@ -32,7 +32,7 @@ dotnet run --project tests/Obscura.Tests/Obscura.Tests.csproj -c Release --no-bu
 dotnet publish src/Obscura/Obscura.csproj -c Release -r win-x64 --self-contained true -o out
 ```
 
-O workflow em `main` executa restore, auditoria de pacotes, análise estática, testes e publish AOT; disponibiliza o `.exe`, SHA-256 e manifesto como artifacts. Não publica releases. O SDK tem versão base definida em `global.json`; ações e runner têm versões indicadas no YAML. O manifesto registra o hash exato de cada build, não garante igualdade byte a byte entre runners.
+O workflow em `main` executa restore, auditoria de pacotes, análise estática, testes e publish AOT; disponibiliza o `.exe`, SHA-256 e manifesto como artifacts. Não publica releases. O SDK e as ações têm versões exatas fixadas; o runner usa `windows-2025`. O manifesto registra o hash exato de cada build, não garante igualdade byte a byte entre runners.
 
 ## Estado da implementação
 
@@ -43,7 +43,7 @@ O workflow em `main` executa restore, auditoria de pacotes, análise estática, 
 | Isolation Guard | Implementado; teste real de caixa pendente | Testa negação de leitura em Documentos; não certifica a política inteira do Sandboxie. |
 | Browser Guard | Implementado parcialmente | Verifica `firefox.exe` por hash; nenhuma verificação automática do instalador Tor assinado. |
 | Credential Guard | Implementado por ausência de coleta | Sem credenciais, login ou identidade automatizada. |
-| Runtime Monitor | Parcial | Detecta falha do `Start.exe` e evita duplicação do launcher; não acompanha Tor após sair. |
+| Runtime Monitor | Parcial | Detecta falha do `Start.exe` e instâncias duplicadas; não acompanha Tor após sair. |
 | Fail-Safe Core | Implementado | Ausência de arquivos, alterações ou estado desconhecido de Defender/Firewall/caixa bloqueia a abertura. |
 | Update Guard | Pendente | Nenhum download ou atualização automática; atualizar por meios oficiais. |
 | Proton VPN e GnuPG | Detecção opcional implementada | Hash e Authenticode dos executáveis configurados; estado do túnel e assinatura do pacote ainda manuais. |
