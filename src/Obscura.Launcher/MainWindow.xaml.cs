@@ -10,6 +10,7 @@ public partial class MainWindow : Window
     private readonly VmRuntime _vm = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _wasRunning;
+    private bool _checked;
 
     public MainWindow()
     {
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     private void CheckEnvironment()
     {
         var check = _vm.Check();
+        _checked = true;
         StatusText.Text = _vm.IsRunning ? "Offline guest running." : check.Message;
         StartButton.IsEnabled = check.Ready && !_vm.IsRunning;
         StopButton.IsEnabled = _vm.IsRunning;
@@ -38,12 +40,14 @@ public partial class MainWindow : Window
 
     private void RefreshState()
     {
+        if (!_checked) return;
         bool running = _vm.IsRunning;
         if (_wasRunning && !running)
         {
-            StatusText.Text = "Guest exited. Review its state before restarting.";
-            Log("VM exited with code " + (_vm.ExitCode?.ToString() ?? "unknown"));
+            var code = _vm.ExitCode;
+            Log("VM exited with code " + (code?.ToString() ?? "unknown"));
             CheckEnvironment();
+            StatusText.Text = code == 0 ? "Guest shut down." : "Guest exited unexpectedly. Review the guest disk before restarting.";
         }
         _wasRunning = running;
     }
@@ -67,6 +71,7 @@ public partial class MainWindow : Window
             StatusText.Text = "VM could not be started.";
             Log(ex.Message);
             CheckEnvironment();
+            StatusText.Text = "VM could not be started. Review the diagnostic messages.";
         }
     }
 

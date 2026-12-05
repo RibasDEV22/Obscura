@@ -4,7 +4,9 @@
 
 Obscura is an experimental, open-source Windows launcher for a minimal Linux browsing workspace. Its goal is to reduce exposure of personal files and support independently maintained, privacy-focused browser tools.
 
-> **Foundation v0.2 is an early prototype, not a hardened or anonymous browsing product. Do not use it for sensitive research.**
+> **Foundation v0.2.1 is an early prototype, not a hardened or anonymous browsing product. Do not use it for sensitive research.**
+
+The application icon is embedded in the Windows executable and uses the original eclipse brand mark.
 
 ## Scope
 
