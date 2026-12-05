@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+out/
+obscura.conf
+*.log

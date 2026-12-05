@@ -1,0 +1,62 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.100
+      - name: Restore and audit packages
+        shell: pwsh
+        run: |
+          dotnet restore src/Obscura/Obscura.csproj --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore tests/Obscura.Tests/Obscura.Tests.csproj --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet list tests/Obscura.Tests/Obscura.Tests.csproj package --vulnerable --include-transitive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Static analysis and tests
+        shell: pwsh
+        run: |
+          dotnet build tests/Obscura.Tests/Obscura.Tests.csproj -c Release --no-restore -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/Obscura.Tests/Obscura.Tests.csproj -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native AOT publish
+        shell: pwsh
+        run: |
+          dotnet publish src/Obscura/Obscura.csproj -c Release -r win-x64 --self-contained true -o out -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path out/Obscura.exe)) { throw 'Obscura.exe missing' }
+      - name: Build manifest
+        shell: pwsh
+        run: |
+          $exe = Get-Item out/Obscura.exe
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+          "$sha  Obscura.exe" | Set-Content out/Obscura.exe.sha256 -Encoding ascii
+          $manifest = [ordered]@{
+            name = 'Obscura'
+            commit = $env:GITHUB_SHA
+            runtime = 'win-x64'
+            sdk = (dotnet --version)
+            sha256 = $sha
+            sizeBytes = $exe.Length
+            builtAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+          }
+          $manifest | ConvertTo-Json | Set-Content out/build-manifest.json -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Obscura-win-x64
+          path: |
+            out/Obscura.exe
+            out/Obscura.exe.sha256
+            out/build-manifest.json
+          if-no-files-found: error

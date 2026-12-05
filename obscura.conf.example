@@ -1,0 +1,7 @@
+# Copie para obscura.conf ao lado de Obscura.exe. NÃO adicione o arquivo real ao Git.
+# Obtenha cada hash após validar o pacote pela fonte oficial; hashes inseridos aqui não provam procedência.
+TorExe=C:\\Users\\USER\\Desktop\\Tor Browser\\Browser\\firefox.exe
+TorSha256=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+SandboxieStart=C:\\Program Files\\Sandboxie-Plus\\Start.exe
+SandboxieSha256=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+SandboxName=Obscura
