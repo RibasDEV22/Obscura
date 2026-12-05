@@ -17,6 +17,8 @@ Não solicita privilégios administrativos, não armazena contas, não executa s
 3. Copie `obscura.conf.example` para `obscura.conf` ao lado do executável. Preencha caminhos absolutos para `Browser\firefox.exe` e `Start.exe`, nome da caixa e hashes SHA-256 obtidos **após** conferir os pacotes oficiais. No PowerShell: `Get-FileHash 'C:\caminho\arquivo.exe' -Algorithm SHA256`. Não use hashes compartilhados por terceiros como prova de origem.
 4. Execute `Obscura.exe`. Para salvar um diagnóstico local, use `Obscura.exe --diagnose C:\caminho\relatorio.txt`. O relatório não é enviado para lugar nenhum. Evite colocar caminhos pessoais no arquivo compartilhado com terceiros.
 
+Opcionalmente, configure `ProtonVpnExe`/`ProtonVpnSha256` e `GpgExe`/`GpgSha256` para detectar modificações nesses executáveis assinados. Isso **não** valida uma conexão VPN ativa, o Kill Switch ou a assinatura de um pacote Tor. O [Tor Project desaconselha combinar Tor Browser com VPN](https://support.torproject.org/tor-browser/general/vpn-with-tor/) sem entender a configuração e seus riscos. O Obscura não altera proxy, SOCKS, DNS, WebRTC ou opções internas do Tor Browser.
+
 O arquivo `obscura.conf` é local e ignorado pelo Git. Tor Browser pode se atualizar por seu mecanismo próprio; depois de uma atualização validada, atualize o hash correspondente. O launcher portátil depende das instalações oficiais do Sandboxie (serviço e driver) e do Tor Browser; não transforma essas dependências em programas portáteis.
 
 ## Build e testes
@@ -44,7 +46,7 @@ O workflow em `main` executa restore, auditoria de pacotes, análise estática, 
 | Runtime Monitor | Parcial | Detecta falha do `Start.exe` e evita duplicação do launcher; não acompanha Tor após sair. |
 | Fail-Safe Core | Implementado | Ausência de arquivos, alterações ou estado desconhecido de Defender/Firewall/caixa bloqueia a abertura. |
 | Update Guard | Pendente | Nenhum download ou atualização automática; atualizar por meios oficiais. |
-| Proton | Manual | Apenas serviços e aplicativos oficiais; sem integração de conta. |
+| Proton VPN e GnuPG | Detecção opcional implementada | Hash e Authenticode dos executáveis configurados; estado do túnel e assinatura do pacote ainda manuais. |
 
 ### Medições pendentes
 

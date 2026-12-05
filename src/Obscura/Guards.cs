@@ -29,9 +29,22 @@ internal static class Guards
                 "O Obscura não solicita elevação; execute como usuário padrão.");
         }
         catch (Exception) { report.Add("Privilégios", CheckState.Unknown, "Não foi possível ler o token do processo."); }
-        report.Add("Proton", CheckState.Warning, "Serviços web opcionais; nenhum login é automatizado ou inspecionado.");
-        report.Add("GnuPG", CheckState.Warning, "Verifique a assinatura do pacote oficial fora do launcher antes de fixar hashes.");
+        CheckOptional(report, "Proton VPN", settings.ProtonVpnExe, settings.ProtonVpnSha256,
+            "Assinatura e arquivo conferidos; conexão, Kill Switch e túnel não verificados.");
+        CheckOptional(report, "GnuPG", settings.GpgExe, settings.GpgSha256,
+            "Assinatura e arquivo conferidos; verificação da assinatura do pacote Tor permanece manual.");
         return report;
+    }
+
+    private static void CheckOptional(Report report, string name, string file, string hash, string detail)
+    {
+        if (file.Length == 0) { report.Add(name, CheckState.Warning, "Componente opcional não configurado."); return; }
+        CheckFile(report, name, file, hash, requireAuthenticode: true);
+        if (report.Checks[^1].State == CheckState.Pass)
+        {
+            // A valid local executable says nothing about the user's VPN connection or package signature.
+            report.Add(name + " estado", CheckState.Warning, detail);
+        }
     }
 
     private static void CheckFile(Report report, string label, string file, string hash, bool requireAuthenticode)
