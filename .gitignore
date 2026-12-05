@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+runtime/
+guest/
+*.qcow2
+*.iso
+*.log
+*.user
