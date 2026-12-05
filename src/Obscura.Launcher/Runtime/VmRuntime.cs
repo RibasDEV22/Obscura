@@ -10,6 +10,7 @@ public sealed class VmRuntime : IDisposable
     private static string BaseDirectory => AppContext.BaseDirectory;
     private static string QemuPath => Path.Combine(BaseDirectory, "runtime", "qemu-system-x86_64.exe");
     private static string DiskPath => Path.Combine(BaseDirectory, "guest", "debian.qcow2");
+    private static string IsoPath => Path.Combine(BaseDirectory, "guest", "debian.iso");
 
     public bool IsRunning
     {
@@ -36,18 +37,31 @@ public sealed class VmRuntime : IDisposable
         catch (BadImageFormatException) { return false; }
     }
 
-    public (bool Ready, string Message, string Details) Check()
+    public (bool Ready, string Message, string Details) Check(bool install = false)
     {
         bool qemu = File.Exists(QemuPath);
-        bool disk = File.Exists(DiskPath);
+        bool disk = HasQcow2Header();
+        bool iso = File.Exists(IsoPath);
         bool whpx = HypervisorPresent();
-        bool ready = qemu && disk && whpx;
+        bool ready = qemu && disk && whpx && (!install || iso);
         return (ready,
             ready ? "Ready for an offline VM test. Binary trust has not been verified." : "Missing prerequisites. See docs/SETUP.md.",
-            $"QEMU file: {(qemu ? "found" : "missing")}\nDebian disk: {(disk ? "found" : "missing")}\nWindows hypervisor: {(whpx ? "present" : "unavailable")}\nNetwork: disabled in this test build.");
+            $"QEMU file: {(qemu ? "found" : "missing")}\nDebian disk header: {(disk ? "recognized" : "missing or invalid")}\nInstaller ISO: {(iso ? "found" : "missing (optional for normal boot)")}\nWindows hypervisor: {(whpx ? "present" : "unavailable")}\nNetwork: disabled in this test build.");
     }
 
-    public void Start()
+    private static bool HasQcow2Header()
+    {
+        try
+        {
+            using var stream = File.Open(DiskPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            Span<byte> magic = stackalloc byte[4];
+            return stream.Read(magic) == 4 && magic.SequenceEqual(new byte[] { 0x51, 0x46, 0x49, 0xfb });
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    public void Start(bool install = false)
     {
         if (IsRunning) throw new InvalidOperationException("VM already running.");
         var check = Check();
@@ -67,6 +81,13 @@ public sealed class VmRuntime : IDisposable
             "-nic", "none", "-display", "sdl", "-no-reboot"
         ];
         foreach (var arg in args) start.ArgumentList.Add(arg);
+        if (install)
+        {
+            start.ArgumentList.Add("-cdrom");
+            start.ArgumentList.Add("guest/debian.iso");
+            start.ArgumentList.Add("-boot");
+            start.ArgumentList.Add("once=d");
+        }
         _process = Process.Start(start) ?? throw new InvalidOperationException("QEMU could not be started.");
     }
 

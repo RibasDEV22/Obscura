@@ -9,7 +9,7 @@
     <ApplicationIcon>Assets/obscura.ico</ApplicationIcon>
     <Product>Obscura</Product>
     <Description>Offline Linux workspace prototype</Description>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/obscura.ico" />

@@ -1,7 +1,7 @@
 <Window x:Class="Obscura.Launcher.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Obscura — Foundation" Icon="Assets/obscura.ico" Width="680" Height="500" MinWidth="580" MinHeight="430"
+        Title="Obscura — Foundation" Icon="Assets/obscura.ico" Width="780" Height="500" MinWidth="730" MinHeight="430"
         Background="#09090D" Foreground="#F5F6FA"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
@@ -29,7 +29,7 @@
     </StackPanel>
     <Border Grid.Row="1" Background="#14141C" CornerRadius="10" Padding="16" Margin="0,0,0,14">
       <StackPanel>
-        <TextBlock Text="Foundation v0.2.1 — Offline Linux VM" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="Foundation v0.3 — Debian Guest" FontSize="18" FontWeight="SemiBold"/>
         <TextBlock Text="Offline test workspace. Requires trusted QEMU, WHPX and a Debian guest image." Foreground="#B3B5C2" Margin="0,8,0,0" TextWrapping="Wrap"/>
         <TextBlock x:Name="StatusText" Text="Checking prerequisites…" AutomationProperties.LiveSetting="Polite" Foreground="#C6B9FF" Margin="0,14,0,0" TextWrapping="Wrap"/>
       </StackPanel>
@@ -39,6 +39,7 @@
              FontFamily="Consolas" FontSize="12"/>
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
       <Button x:Name="CheckButton" Content="Check environment" Click="Check_Click"/>
+      <Button x:Name="InstallButton" Content="Install Debian" Click="Install_Click" Background="#26232F" IsEnabled="False"/>
       <Button x:Name="StartButton" Content="Start Linux" Click="Start_Click"/>
       <Button x:Name="StopButton" Content="Shutdown help" Click="Stop_Click" Background="#26232F"/>
     </StackPanel>

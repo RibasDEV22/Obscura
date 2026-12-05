@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         StatusText.Text = _vm.IsRunning ? "Offline guest running." : check.Message;
         StartButton.IsEnabled = check.Ready && !_vm.IsRunning;
         StopButton.IsEnabled = _vm.IsRunning;
+        InstallButton.IsEnabled = !_vm.IsRunning && _vm.Check(install: true).Ready;
         Log(check.Details);
     }
 
@@ -54,16 +55,20 @@ public partial class MainWindow : Window
 
     private void Check_Click(object sender, RoutedEventArgs e) => CheckEnvironment();
 
-    private void Start_Click(object sender, RoutedEventArgs e)
+    private void Start_Click(object sender, RoutedEventArgs e) => Launch(false);
+    private void Install_Click(object sender, RoutedEventArgs e) => Launch(true);
+
+    private void Launch(bool install)
     {
-        if (MessageBox.Show(this, "Launch the existing Debian disk in offline test mode? Changes made inside the guest may persist on its disk.", "Start offline VM", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
+        if (MessageBox.Show(this, install ? "Boot the Debian installer? Installation may overwrite the existing virtual disk. Back up your guest disk first." : "Launch the existing Debian disk in offline test mode? Changes made inside the guest may persist on its disk.", "Start offline VM", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
         try
         {
-            _vm.Start();
+            _vm.Start(install);
             _wasRunning = true;
-            StatusText.Text = "Offline VM started. No browser privacy guarantees.";
+            StatusText.Text = install ? "Debian installer started (offline)." : "Offline VM started. No browser privacy guarantees.";
             Log("VM process started.");
             StartButton.IsEnabled = false;
+            InstallButton.IsEnabled = false;
             StopButton.IsEnabled = true;
         }
         catch (Exception ex)
