@@ -25,6 +25,9 @@ try
     File.AppendAllText(config, "SandboxName=other\n");
     try { _ = Settings.Load(config); throw new Exception("Chave duplicada aceita."); }
     catch (InvalidDataException) { passed++; }
+    File.WriteAllText(config, "UnknownSecurityOption=true\n");
+    try { _ = Settings.Load(config); throw new Exception("Chave desconhecida aceita."); }
+    catch (InvalidDataException) { passed++; }
 
     var report = new Report();
     report.Add("Tor Browser", CheckState.Pass, "ok");
