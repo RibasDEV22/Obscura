@@ -45,7 +45,7 @@ public sealed class VmRuntime : IDisposable
         bool whpx = HypervisorPresent();
         bool ready = qemu && disk && whpx && (!install || iso);
         return (ready,
-            ready ? "Ready for an offline VM test. Binary trust has not been verified." : "Missing prerequisites. See docs/SETUP.md.",
+            ready ? "Ready for an offline VM test. Binary trust has not been verified." : install && !iso ? "Installer ISO missing. See docs/GUEST-OS.md." : "Missing prerequisites. See docs/SETUP.md.",
             $"QEMU file: {(qemu ? "found" : "missing")}\nDebian disk header: {(disk ? "recognized" : "missing or invalid")}\nInstaller ISO: {(iso ? "found" : "missing (optional for normal boot)")}\nWindows hypervisor: {(whpx ? "present" : "unavailable")}\nNetwork: disabled in this test build.");
     }
 
@@ -64,7 +64,7 @@ public sealed class VmRuntime : IDisposable
     public void Start(bool install = false)
     {
         if (IsRunning) throw new InvalidOperationException("VM already running.");
-        var check = Check();
+        var check = Check(install);
         if (!check.Ready) throw new InvalidOperationException(check.Message);
         _process?.Dispose();
         _process = null;
